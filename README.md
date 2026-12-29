@@ -59,4 +59,4 @@ The included configuration has `workers_dev: true`; it does not itself deploy th
 - CORS is not authentication. Server-side validation and rate limiting remain necessary.
 - The V1 puzzle is not intended to resist advanced automated solvers.
 - Run the complete local and remote security test plan before any deployment.
-- Automated CI testing is configured; some checks are still being fixed.
+- Automated CI testing runs on GitHub Actions.

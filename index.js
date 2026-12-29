@@ -264,7 +264,7 @@ export class OmegaSecurity {
     this.cleanup(now);
     const row = this.ctx.storage.sql.exec(
       "SELECT window_start, count FROM rate_limits WHERE rate_key = ?", body.key
-    )..toArray()[0];
+    ).toArray()[0];
 
     if (!row || now - row.window_start >= body.windowMs) {
       this.ctx.storage.sql.exec(
@@ -309,7 +309,7 @@ export class OmegaSecurity {
       const row = this.ctx.storage.sql.exec(
         "SELECT answer_hash, access_path, attempts, expires_at FROM challenges WHERE id = ?",
         body.id
-      )..toArray()[0];
+      ).toArray()[0];
 
       if (!row || row.expires_at <= now) {
         this.ctx.storage.sql.exec("DELETE FROM challenges WHERE id = ?", body.id);
@@ -354,7 +354,7 @@ export class OmegaSecurity {
     this.ctx.storage.transactionSync(() => {
       const row = this.ctx.storage.sql.exec(
         "SELECT access_path, expires_at FROM grants WHERE grant_hash = ?", body.grantHash
-      )..toArray()[0];
+      ).toArray()[0];
       if (!row || row.expires_at <= now) {
         this.ctx.storage.sql.exec("DELETE FROM grants WHERE grant_hash = ?", body.grantHash);
         return;

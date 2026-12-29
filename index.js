@@ -1,5 +1,5 @@
 import { createPuzzle, normalizeAnswer } from "./puzzle.js";
-
+export class OmegaSecurity
 const CHALLENGE_TTL = 600;
 const GRANT_TTL = 900;
 const MAX_BODY_BYTES = 2048;

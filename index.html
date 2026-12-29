@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#070b16">
+  <title>THE OMEGA PROTOCOL</title>
+  <style>
+    :root{color-scheme:dark;--bg:#070b16;--panel:#101a2b;--line:#243550;--cyan:#5ce1e6;--muted:#9aabc4;--white:#edf5ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#17334a 0%,transparent 48%),var(--bg);color:var(--white);font:16px/1.55 system-ui,sans-serif}
+    main{width:min(760px,92vw);margin:8vh auto;padding:28px;border:1px solid var(--line);border-radius:20px;background:#0c1422eF;box-shadow:0 25px 90px #0008}
+    .eyebrow{letter-spacing:.24em;color:var(--cyan);font-size:.72rem}.title{font-size:clamp(2rem,7vw,3.6rem);line-height:1.05;margin:.6rem 0}.sub{color:var(--muted);max-width:58ch}
+    .panel{margin-top:26px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+    button,input{font:inherit;border-radius:9px;padding:12px 14px}button{border:0;background:var(--cyan);color:#061018;font-weight:750;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+    input{width:100%;margin:12px 0;background:#07101d;border:1px solid #38506e;color:var(--white)}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#d6e8fa;font: .95rem/1.8 ui-monospace,monospace}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.status{min-height:28px;color:var(--cyan);margin-top:12px}.small{font-size:.85rem;color:var(--muted)}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">SECURE COGNITIVE CHALLENGE SYSTEM · V1</div>
+  <h1 class="title">THE OMEGA<br>PROTOCOL</h1>
+  <p class="sub">A multi-stage reasoning experiment. Every challenge is generated and verified on the server. This is the foundation build; advanced adaptive stages will be added after the security baseline passes.</p>
+  <section class="panel">
+    <div class="row"><strong>ACCESS PATH</strong><select id="path" style="background:#07101d;color:white;border:1px solid #38506e;padding:10px;border-radius:9px"><option value="personal">Personal</option><option value="development">Development</option></select></div>
+    <p id="prompt">Initialize a challenge to begin.</p>
+    <pre id="observations"></pre>
+    <p id="target"></p>
+    <p class="small" id="hint"></p>
+    <button id="start">INITIALIZE CHALLENGE</button>
+    <div id="answerArea" hidden>
+      <input id="answer" inputmode="numeric" autocomplete="off" placeholder="Enter the missing output">
+      <button id="verify">VERIFY ANSWER</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div id="access"></div>
+  </section>
+  <p class="small">Challenge expiry: 10 minutes · Maximum attempts: 8 · Access grant: single use, 15 minutes.</p>
+</main>
+<script>
+  let challengeId = null;
+  const $ = (id) => document.getElementById(id);
+  async function api(path, body) {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: {"content-type":"application/json"},
+      body: JSON.stringify(body)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+    return data;
+  }
+  $("start").addEventListener("click", async () => {
+    $("start").disabled = true;
+    $("status").textContent = "Generating secure challenge…";
+    $("access").textContent = "";
+    try {
+      const data = await api("/api/challenge", {path:$("path").value});
+      challengeId = data.id;
+      $("prompt").textContent = data.prompt;
+      $("observations").textContent = data.observations.map((r,i)=>`${i+1}. x = ${r.x}  →  y = ${r.y}`).join("\n");
+      $("target").textContent = `Find y when x = ${data.target.x}`;
+      $("hint").textContent = data.hint;
+      $("answerArea").hidden = false;
+      $("answer").value = "";
+      $("status").textContent = "Challenge ready.";
+    } catch (error) {
+      $("status").textContent = error.message;
+    } finally {
+      $("start").disabled = false;
+    }
+  });
+  $("verify").addEventListener("click", async () => {
+    if (!challengeId) return;
+    $("verify").disabled = true;
+    $("status").textContent = "Checking answer…";
+    try {
+      const result = await api("/api/verify", {id:challengeId, answer:$("answer").value});
+      challengeId = null;
+      const access = await api("/api/access", {grant:result.grant});
+      $("status").textContent = "Verification successful. Single-use access consumed.";
+      $("access").textContent = `${access.content.title}: ${access.content.message}`;
+      $("answerArea").hidden = true;
+    } catch (error) {
+      $("status").textContent = error.message;
+      if (error.message === "challenge_expired" || error.message === "attempt_limit_reached") {
+        challengeId = null;
+        $("answerArea").hidden = true;
+      }
+    } finally {
+      $("verify").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

@@ -264,7 +264,7 @@ export class OmegaSecurity {
     this.cleanup(now);
     const row = this.ctx.storage.sql.exec(
       "SELECT window_start, count FROM rate_limits WHERE rate_key = ?", body.key
-    ).toArray()[0];
+    ).one();
 
     if (!row || now - row.window_start >= body.windowMs) {
       this.ctx.storage.sql.exec(
